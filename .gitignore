@@ -1,0 +1,12 @@
+# Data, references, Nextflow scratch, large outputs
+data/
+ref/
+work/
+work_test/
+.nextflow/
+.nextflow.log*
+results/nfcore_*/
+notes/
+*.fastq.gz
+*.fa.gz
+*.gtf.gz
