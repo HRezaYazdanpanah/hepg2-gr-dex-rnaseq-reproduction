@@ -1,0 +1,13 @@
+"data","genotype","gene","log2FC","padj"
+"salmon","WT","TSC22D3",3.43,0.0647
+"salmon","WT","FKBP5",1.04,3.87e-16
+"salmon","K154R","TSC22D3",3.87,0.0449
+"salmon","K154R","FKBP5",1.11,6.21e-19
+"salmon","K154Q","TSC22D3",1.57,0.833
+"salmon","K154Q","FKBP5",1.07,5.28e-17
+"authors","WT","TSC22D3",3.37,1.01e-09
+"authors","WT","FKBP5",0.98,4.13e-24
+"authors","K154R","TSC22D3",2.92,2.84e-10
+"authors","K154R","FKBP5",1.17,6.27e-35
+"authors","K154Q","TSC22D3",2.31,1.24e-05
+"authors","K154Q","FKBP5",1.04,2.39e-27

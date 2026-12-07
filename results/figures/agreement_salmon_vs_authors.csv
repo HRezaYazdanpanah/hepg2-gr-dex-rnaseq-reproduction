@@ -1,0 +1,4 @@
+"genotype","genes_in_both","r_all_genes","r_authors_DEGs","same_sign_authors_DEGs_pct","DEG_salmon","DEG_authors","DEG_shared","pct_our_DEGs_also_authors","pct_authors_DEGs_recovered"
+"WT",13109,0.217,0.679,97.6,47,166,31,66,18.7
+"K154R",13109,0.137,0.857,98.7,87,223,69,79.3,30.9
+"K154Q",13109,0.609,0.837,99.3,52,134,34,65.4,25.4
