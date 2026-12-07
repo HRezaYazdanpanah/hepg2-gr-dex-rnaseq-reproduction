@@ -1,4 +1,4 @@
-# Analysis plan (draft, to be tagged plan-v1)
+# Analysis plan (plan-v1)
 
 Written before any differential-expression result. Changes after the
 `plan-v1` tag go to `DECISIONS_LOG.md` as dated amendments that state whether
@@ -51,14 +51,19 @@ three genotypes?
 ## 4. Primary analysis (DESeq2 on tximport gene-level counts)
 
 - **Filter.** Keep genes with >= 10 counts in >= 4 samples.
-- **Design A (per-genotype Dex effect, as in the paper).** `~ batch + group`,
-  group = genotype_treatment. Contrasts: dex vs veh within WT, K154R, K154Q.
+- **Design A (per-genotype Dex effect, as in the paper).** `~ replicate + group`,
+  group = genotype_treatment (6 levels), replicate = 4-level block.
+  Contrasts: dex vs veh within WT, K154R, K154Q.
 - **DEG call (as in the paper).** padj < 0.05 and baseMean > 5. No LFC
   threshold. LFC shrinkage (apeglm or ashr) for plots only.
 - **Design B (interaction, as in the paper).** LRT, full
-  `~ batch + genotype + treatment + genotype:treatment`, reduced
-  `~ batch + genotype + treatment`, padj < 0.05.
-- **batch.** Assumed = experiment (replicates 1-2 vs 3-4). See open item B.
+  `~ replicate + genotype + treatment + genotype:treatment`, reduced
+  `~ replicate + genotype + treatment`, padj < 0.05.
+- **Batch term.** `replicate` (4 levels). Each replicate is one experiment x
+  transduction and contains all 6 conditions. Chosen from an unsupervised PCA
+  before any DE test (`scripts/03_batch_pca.R`; DECISIONS_LOG 2026-12-07).
+  The paper's batch (date of RNA isolation) is not in GEO; this is the closest
+  available proxy.
 
 ## 5. Cross-check
 
@@ -68,7 +73,7 @@ statistics.
 
 ## 6. Figures
 
-PCA (VST; batch removed for display only), MA or volcano per genotype,
+PCA (VST; replicate effect removed for display only), MA or volcano per genotype,
 TSC22D3 and FKBP5 normalised counts, overlap of DEGs across genotypes.
 No gene-set testing unless time remains.
 
@@ -77,8 +82,7 @@ No gene-set testing unless time remains.
 README with the comparison table (C1-C5: paper / authors' counts with our
 DESeq2 / our Salmon), limitations and AI-assistance disclosure.
 
-## Open items before tagging plan-v1
+## Decisions closed before plan-v1
 
-A. Depth: decided 2026-12-04, all 24 samples at fraction 0.25.
-B. Batch: GEO metadata has no batch column. Assume replicates 1-2 vs 3-4;
-   confirm with PCA of VST counts (no DE test), log the decision.
+A. Depth: all 24 samples at fraction 0.25 (2026-12-04).
+B. Batch: replicate, 4 levels (2026-12-07).

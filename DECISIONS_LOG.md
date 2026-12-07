@@ -37,3 +37,25 @@ result had been seen (none exists before tag `plan-v1`).
   BED6 made from the GTF with awk is passed via `gene_bed`; it is used only
   by alignment-based QC, which this run skips.
 - Full Salmon-only run completed 2026-12-06 23:42 (24/24 samples). Outputs not yet inspected.
+
+## 2026-12-07 — QC (results seen: no)
+
+- MultiQC general statistics: Salmon mapping 91.4-94.5%, library type SR for
+  all 24 (matches NEBNext Directional), strand bias ~0.05, duplication 43-51%,
+  GC 49-50%. No sample excluded.
+
+## 2026-12-07 — Batch term (results seen: no DE results; unsupervised PCA only)
+
+- `scripts/03_batch_pca.R`: VST (`blind = TRUE`), design `~ 1`, top 500
+  genes, PCA; R^2 of each factor per PC. Run on our Salmon counts and on the
+  authors' count matrix.
+- Authors' counts: replicate explains PC1 (32.6% of variance) R^2 0.81, PC2
+  (24.7%) 0.91, PC4 (9.6%) 0.83. The 2-level split (replicates 1-2 vs 3-4)
+  explains 0.17 / 0.75 / 0.00. Treatment is PC3 (14.4%), R^2 0.86.
+- Our Salmon counts: replicate explains PC1 (13.3%) R^2 0.72; treatment
+  appears on PC2 (6.8%) R^2 0.21. Weaker separation than the authors' data,
+  possibly due to 25% depth; recorded, not interpreted.
+- Options: replicate (4 levels) / experiment (2 levels) / none.
+- Chosen: replicate (4 levels).
+- Reason: each replicate behaves as its own block in both datasets; each
+  block holds all 6 conditions, so blocking costs 3 df (15 residual df).
