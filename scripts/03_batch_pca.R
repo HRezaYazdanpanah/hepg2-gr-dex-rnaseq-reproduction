@@ -26,9 +26,22 @@ cd$alt_13_24 <- factor(ifelse(cd$replicate %in% c("1", "3"), "A", "B"))
 qdir  <- "results/nfcore_salmon/salmon"
 files <- file.path(qdir, cd$sample, "quant.sf"); names(files) <- cd$sample
 stopifnot(all(file.exists(files)))
-t2g <- read.delim(file.path(qdir, "tx2gene.tsv"), header = FALSE, colClasses = "character")
-if (t2g[1, 1] %in% c("transcript_id", "tx")) t2g <- t2g[-1, ]
-t2g <- t2g[, 1:2]
+# tx2gene: use the pipeline's file if present, otherwise build it from the same GTF
+t2g_file <- list.files("results/nfcore_salmon", pattern = "tx2gene.*\\.tsv$", recursive = TRUE, full.names = TRUE)
+if (length(t2g_file) > 0) {
+  message("tx2gene from ", t2g_file[1])
+  t2g <- read.delim(t2g_file[1], header = FALSE, colClasses = "character")
+  if (t2g[1, 1] %in% c("transcript_id", "tx")) t2g <- t2g[-1, ]
+  t2g <- t2g[, 1:2]
+} else {
+  gtf <- list.files("ref", pattern = "annotation\\.gtf\\.gz$", full.names = TRUE)[1]
+  message("tx2gene built from ", gtf)
+  l <- readLines(gzfile(gtf))
+  l <- l[grepl("\ttranscript\t", l, perl = TRUE)]
+  t2g <- data.frame(tx   = sub('.*transcript_id "([^"]+)".*', "\\1", l),
+                    gene = sub('.*gene_id "([^"]+)".*', "\\1", l))
+}
+message("tx2gene rows: ", nrow(t2g))
 txi <- tximport(files, type = "salmon", tx2gene = t2g, dropInfReps = TRUE)
 message("genes: ", nrow(txi$counts))
 
