@@ -10,3 +10,4 @@ notes/
 *.fastq.gz
 *.fa.gz
 *.gtf.gz
+*.rds
