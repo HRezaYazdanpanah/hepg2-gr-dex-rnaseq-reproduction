@@ -59,3 +59,17 @@ result had been seen (none exists before tag `plan-v1`).
 - Chosen: replicate (4 levels).
 - Reason: each replicate behaves as its own block in both datasets; each
   block holds all 6 conditions, so blocking costs 3 df (15 residual df).
+
+## 2026-12-07 — DE results and figures (results seen: yes)
+
+- `scripts/04_deseq2.R` run as planned (design A, design B, same code on our
+  Salmon counts and on the authors' counts). No change to the plan.
+- Authors' counts: 177 / 238 / 140 DEGs (WT / K154R / K154Q), 106 shared,
+  LRT 0 genes. Our Salmon counts: 52 / 92 / 56 DEGs, 22 shared, LRT 2 genes.
+- `scripts/05_figures.R`: MA and volcano plots use ashr-shrunken log2FC
+  (PLAN section 4, plots only); DEG calls stay unshrunken. First volcano of our
+  counts showed unshrunken log2FC up to about 45 for a few low-count genes,
+  which is why shrinkage is used for display.
+- Agreement: 65-79% of our DEGs are DEGs in the authors' counts; we recover
+  19-31% of theirs.
+- Differences are reported in the README as possible reasons, not tested.
