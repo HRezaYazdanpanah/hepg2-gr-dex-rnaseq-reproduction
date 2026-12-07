@@ -1,8 +1,9 @@
 #!/usr/bin/env Rscript
 # Figures for the README (PLAN.md section 6). Reads the outputs of 04_deseq2.R; no new tests.
 #   1. PCA of VST counts, replicate effect removed for display only
-#   2. MA plots, dex vs veh per genotype
-#   3. Volcano plots, dex vs veh per genotype (TSC22D3/GILZ and FKBP5 labelled)
+#   2. MA plots, dex vs veh per genotype (ashr-shrunken log2FC, PLAN.md section 4: plots only)
+#   3. Volcano plots, dex vs veh per genotype, shrunken log2FC (TSC22D3/GILZ and FKBP5 labelled)
+#   DEG colouring always comes from the unshrunken results of 04_deseq2.R.
 #   4. Normalised counts of TSC22D3 and FKBP5 per group
 #   5. Overlap of DEG sets between genotypes
 #   6. log2FC agreement: our Salmon counts vs the authors' counts
@@ -23,6 +24,11 @@ R <- setNames(lapply(SETS, read_res), SETS)
 for (s in SETS) {
   dds <- readRDS(file.path(id, paste0("dds_", s, ".rds")))
   cd <- as.data.frame(colData(dds))
+  shr <- do.call(rbind, lapply(GENOS, function(g) {
+    r <- lfcShrink(dds, contrast = c("group", paste0(g, "_dex"), paste0(g, "_veh")), type = "ashr", quiet = TRUE)
+    data.frame(gene = rownames(r), genotype = g, lfc_shrunk = r$log2FoldChange) }))
+  R[[s]] <- merge(R[[s]], shr, by = c("gene", "genotype"), all.x = TRUE)
+  R[[s]]$genotype <- factor(R[[s]]$genotype, levels = GENOS)
 
   ## 1. PCA. The design is balanced (every replicate holds all 6 groups), so centring each
   ## gene within each replicate equals limma::removeBatchEffect with the group kept. Display only.
@@ -39,19 +45,19 @@ for (s in SETS) {
   save(p, paste0("pca_", s, ".png"), w = 6.5, h = 5)
 
   ## 2. MA
-  p <- ggplot(R[[s]], aes(log10(baseMean + 1), log2FoldChange, colour = DEG)) +
+  p <- ggplot(R[[s]], aes(log10(baseMean + 1), lfc_shrunk, colour = DEG)) +
     geom_point(size = 0.5, alpha = 0.5) + geom_hline(yintercept = 0) + facet_wrap(~ genotype) +
     scale_colour_manual(values = c(`FALSE` = "grey65", `TRUE` = "firebrick"), name = "DEG") +
-    labs(x = "log10(mean normalised count + 1)", y = "log2 fold change, dex vs veh", title = paste("MA plots:", LAB[s]))
+    labs(x = "log10(mean normalised count + 1)", y = "shrunken log2 fold change (ashr), dex vs veh", title = paste("MA plots:", LAB[s]))
   save(p, paste0("ma_", s, ".png"))
 
   ## 3. Volcano
   vd <- R[[s]][!is.na(R[[s]]$padj), ]
-  p <- ggplot(vd, aes(log2FoldChange, -log10(pvalue), colour = DEG)) +
+  p <- ggplot(vd, aes(lfc_shrunk, -log10(pvalue), colour = DEG)) +
     geom_point(size = 0.5, alpha = 0.5) + facet_wrap(~ genotype) +
     scale_colour_manual(values = c(`FALSE` = "grey65", `TRUE` = "firebrick"), name = "DEG") +
     geom_text_repel(data = subset(vd, symbol %in% TARGETS), aes(label = symbol), colour = "black", size = 3, min.segment.length = 0) +
-    labs(x = "log2 fold change, dex vs veh", y = "-log10 p-value", title = paste("Volcano plots:", LAB[s]))
+    labs(x = "shrunken log2 fold change (ashr), dex vs veh", y = "-log10 p-value", title = paste("Volcano plots:", LAB[s]))
   save(p, paste0("volcano_", s, ".png"))
 
   ## 4. Known GR targets
@@ -84,17 +90,21 @@ for (s in SETS) {
 m <- merge(R$salmon, R$authors, by = c("gene", "genotype"), suffixes = c(".sal", ".auth"))
 agr <- do.call(rbind, lapply(GENOS, function(g) { x <- m[m$genotype == g, ]
   both <- x$DEG.sal & x$DEG.auth
+  a <- x$DEG.auth
   data.frame(genotype = g, genes_in_both = nrow(x),
-             pearson_r_log2FC = round(cor(x$log2FoldChange.sal, x$log2FoldChange.auth, use = "complete.obs"), 3),
+             r_all_genes = round(cor(x$lfc_shrunk.sal, x$lfc_shrunk.auth, use = "complete.obs"), 3),
+             r_authors_DEGs = round(cor(x$log2FoldChange.sal[a], x$log2FoldChange.auth[a], use = "complete.obs"), 3),
+             same_sign_authors_DEGs_pct = round(100 * mean(sign(x$log2FoldChange.sal[a]) == sign(x$log2FoldChange.auth[a])), 1),
              DEG_salmon = sum(x$DEG.sal), DEG_authors = sum(x$DEG.auth), DEG_shared = sum(both),
-             jaccard = round(sum(both) / max(1, sum(x$DEG.sal | x$DEG.auth)), 3)) }))
+             pct_our_DEGs_also_authors = round(100 * sum(both) / max(1, sum(x$DEG.sal)), 1),
+             pct_authors_DEGs_recovered = round(100 * sum(both) / max(1, sum(a)), 1)) }))
 write.csv(agr, file.path(od, "agreement_salmon_vs_authors.csv"), row.names = FALSE)
 m$class <- ifelse(m$DEG.sal & m$DEG.auth, "DEG in both", ifelse(m$DEG.sal | m$DEG.auth, "DEG in one", "not DEG"))
 m$class <- factor(m$class, levels = c("not DEG", "DEG in one", "DEG in both"))
-p <- ggplot(m[order(m$class), ], aes(log2FoldChange.auth, log2FoldChange.sal, colour = class)) +
+p <- ggplot(m[order(m$class), ], aes(lfc_shrunk.auth, lfc_shrunk.sal, colour = class)) +
   geom_abline(linetype = 2) + geom_point(size = 0.6, alpha = 0.6) + facet_wrap(~ genotype) +
   scale_colour_manual(values = c("grey70", "orange", "firebrick"), name = NULL) +
-  labs(x = "log2FC, authors' counts", y = "log2FC, our Salmon counts", title = "Dex response: our counts vs the authors' counts")
+  labs(x = "shrunken log2FC, authors' counts", y = "shrunken log2FC, our Salmon counts", title = "Dex response: our counts vs the authors' counts")
 save(p, "agreement_log2FC.png")
 cat("\n== Agreement, our Salmon vs authors' counts ==\n"); print(agr, row.names = FALSE)
 message("figures written to ", od)
